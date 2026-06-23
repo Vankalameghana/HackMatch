@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Register - HackMatch</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <header class="site-header">
+    <nav class="navbar">
+      <div class="logo">HackMatch</div>
+      <ul class="nav-links">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="login.html" class="nav-btn outline">Login</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main class="auth-page">
+    <section class="auth-card">
+      <h1>Create Account</h1>
+      <p class="auth-subtitle">Join HackMatch and find your perfect hackathon partner.</p>
+
+      <form class="auth-form" id="registerForm" novalidate>
+        <div class="input-group">
+          <label for="name">Full Name</label>
+          <input type="text" id="name" placeholder="Enter your name" required />
+          <small class="field-error" id="name-error"></small>
+        </div>
+
+        <div class="input-group">
+          <label for="email">Email</label>
+          <input type="email" id="email" placeholder="Enter your email" required />
+          <small class="field-error" id="email-error"></small>
+        </div>
+
+        <div class="input-group">
+          <label for="phone">Phone Number</label>
+          <input type="tel" id="phone" placeholder="+91 XXXXX XXXXX" required />
+          <small class="field-error" id="phone-error"></small>
+        </div>
+
+        <div class="input-group">
+          <label for="linkedin">LinkedIn Profile URL</label>
+          <input type="url" id="linkedin" placeholder="https://linkedin.com/in/yourname" required />
+          <small class="field-error" id="linkedin-error"></small>
+        </div>
+
+        <div class="input-group">
+          <label for="bio">Short Bio (optional)</label>
+          <input type="text" id="bio" placeholder="I build web apps & AI models" />
+        </div>
+
+        <div class="input-group">
+          <label for="role">Your Role</label>
+          <select id="role" required>
+            <option value="">Select your role</option>
+            <option value="frontend">Frontend Developer</option>
+            <option value="backend">Backend Developer</option>
+            <option value="fullstack">Full Stack Developer</option>
+            <option value="ai">AI/ML Engineer</option>
+            <option value="designer">UI/UX Designer</option>
+          </select>
+        </div>
+
+        <div class="input-group">
+          <label for="skills">Skills (comma separated)</label>
+          <input type="text" id="skills" placeholder="Java, Python, React, Django" required />
+          <small class="field-error" id="skills-error"></small>
+        </div>
+
+        <div class="input-group">
+          <label for="looking_for">Looking For</label>
+          <select id="looking_for" required>
+            <option value="">Select what you need</option>
+            <option value="frontend">Frontend Developer</option>
+            <option value="backend">Backend Developer</option>
+            <option value="fullstack">Full Stack Developer</option>
+            <option value="ai">AI/ML Engineer</option>
+            <option value="designer">UI/UX Designer</option>
+            <option value="any">Anyone</option>
+          </select>
+        </div>
+
+        <div class="input-group">
+          <label for="startupIdea">Startup Idea (optional)</label>
+          <textarea id="startupIdea" rows="3" placeholder="Building an AI tool for mental health screening"></textarea>
+        </div>
+
+        <div class="input-group">
+          <label for="password">Password</label>
+          <input type="password" id="password" placeholder="Create strong password" required />
+          <div class="password-strength">
+            <span class="strength-bar" id="strength-bar"></span>
+          </div>
+          <small class="field-error" id="password-error"></small>
+        </div>
+
+        <button type="submit" class="btn primary submit-btn">Register</button>
+      </form>
+
+      <p class="auth-link">
+        Already have an account?
+        <a href="login.html">Login Here</a>
+      </p>
+    </section>
+  </main>
+
+  <script>
+    const form = document.getElementById("registerForm");
+    const password = document.getElementById("password");
+    const strengthBar = document.getElementById("strength-bar");
+
+    function validateEmail(v){ return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v); }
+    function validatePhone(v){ return /^[\d+\-\s()]{7,20}$/.test(v); }
+    function validateUrl(v){ try { new URL(v); return true; } catch { return false; } }
+    function passwordStrength(v){
+      let s=0;
+      if(v.length>=8) s++;
+      if(v.length>=12) s++;
+      if(/[a-z]/.test(v) && /[A-Z]/.test(v)) s++;
+      if(/\d/.test(v)) s++;
+      if(/[^A-Za-z0-9]/.test(v)) s++;
+      return s; // 0..5
+    }
+
+    password.addEventListener("input", () => {
+      const s = passwordStrength(password.value);
+      strengthBar.style.width = (s * 20) + "%";
+      strengthBar.style.background = s<=2 ? "#ef4444" : s<=4 ? "#f59e0b" : "#4f46e5";
+    });
+
+    function setError(id, msg){ document.getElementById(id).textContent = msg; }
+    function clearErrors(){
+      ["name-error","email-error","phone-error","linkedin-error","skills-error","password-error"].forEach(id=>setError(id,""));
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearErrors();
+
+      const name = document.getElementById("name").value.trim();
+      const email = document.getElementById("email").value.trim();
+      const phone = document.getElementById("phone").value.trim();
+      const linkedin = document.getElementById("linkedin").value.trim();
+      const skillsRaw = document.getElementById("skills").value.trim();
+      const passwordVal = document.getElementById("password").value;
+
+      let ok = true;
+      if(name.length<2){ setError("name-error","Name too short"); ok=false; }
+      if(!validateEmail(email)){ setError("email-error","Invalid email"); ok=false; }
+      if(!validatePhone(phone)){ setError("phone-error","Invalid phone"); ok=false; }
+      if(!validateUrl(linkedin)){ setError("linkedin-error","Invalid LinkedIn URL"); ok=false; }
+      if(skillsRaw.split(",").filter(s=>s.trim()).length<1){ setError("skills-error","Add at least one skill"); ok=false; }
+      if(passwordStrength(passwordVal)<3){ setError("password-error","Use 8+ chars, mix letters, numbers, symbol"); ok=false; }
+
+      if(!ok) return;
+
+      const userData = {
+        name,
+        email,
+        phone,
+        linkedin,
+        bio: document.getElementById("bio").value.trim(),
+        role: document.getElementById("role").value,
+        skills: skillsRaw.split(",").map(s=>s.trim()).filter(s=>s.length>0),
+        looking_for: document.getElementById("looking_for").value,
+        startupIdea: document.getElementById("startupIdea").value.trim(),
+        password: passwordVal
+      };
+
+      try {
+        const response = await fetch("http://localhost:3000/register", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(userData)
+        });
+
+        const result = await response.json();
+
+        if (response.ok && result.success) {
+          alert("Registration Successful! You're logged in.");
+          form.reset();
+          strengthBar.style.width="0";
+          localStorage.setItem("currentUser", JSON.stringify(result.user));
+          window.location.href = "profile.html";
+        } else {
+          alert(result.message || "Registration failed");
+        }
+      } catch (error) {
+        console.error(error);
+        alert("Cannot connect to server");
+      }
+    });
+  </script>
+
+  <style>
+    .password-strength{ display:flex; align-items:center; gap:8px; margin-top:6px; }
+    .strength-bar{ height:6px; width:0%; background:#4f46e5; border-radius:6px; transition:width .2s, background .2s; }
+    .field-error{ color:#ef4444; font-size:0.8rem; }
+  </style>
+
+</body>
+</html>

@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Profile - HackMatch</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <header class="site-header">
+    <nav class="navbar">
+      <div class="logo">HackMatch</div>
+      <ul class="nav-links">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="index.html#features">Features</a></li>
+        <li><a href="profile.html" class="nav-btn">Profile</a></li>
+        <li><a id="logoutBtn" class="nav-btn outline">Logout</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main class="profile-page">
+    <section class="profile-card">
+      <h1>Your Profile</h1>
+      <p><strong>Name:</strong> <span id="profile-name"></span></p>
+      <p><strong>Email:</strong> <span id="profile-email"></span></p>
+      <p><strong>Phone:</strong> <span id="profile-phone"></span></p>
+      <p><strong>LinkedIn:</strong> <a id="profile-linkedin" href="#" target="_blank"></a></p>
+      <p><strong>Bio:</strong> <span id="profile-bio"></span></p>
+      <p><strong>Role:</strong> <span id="profile-role"></span></p>
+      <p><strong>Skills:</strong> <span id="profile-skills"></span></p>
+      <p><strong>Looking For:</strong> <span id="profile-looking"></span></p>
+      <p><strong>Startup Idea:</strong> <span id="profile-startup"></span></p>
+    </section>
+
+    <section class="matches-section">
+      <h2>🎯 Recommended Matches</h2>
+      <div id="matches-grid" class="matches-grid"></div>
+    </section>
+  </main>
+
+  <script>
+    let currentUser = null;
+
+    async function loadProfile() {
+      const stored = localStorage.getItem("currentUser");
+      if (!stored) { window.location.href = "login.html"; return; }
+      currentUser = JSON.parse(stored);
+
+      document.getElementById("profile-name").textContent = currentUser.name;
+      document.getElementById("profile-email").textContent = currentUser.email;
+      document.getElementById("profile-phone").textContent = currentUser.phone;
+      document.getElementById("profile-linkedin").textContent = currentUser.linkedin;
+      document.getElementById("profile-linkedin").href = currentUser.linkedin;
+      document.getElementById("profile-bio").textContent = currentUser.bio || "-";
+      document.getElementById("profile-role").textContent = currentUser.role;
+      document.getElementById("profile-skills").textContent = currentUser.skills.join(", ");
+      document.getElementById("profile-looking").textContent = currentUser.looking_for;
+      document.getElementById("profile-startup").textContent = currentUser.startupIdea || "-";
+
+      await loadMatches();
+
+      document.getElementById("logoutBtn").onclick = () => {
+        localStorage.removeItem("currentUser");
+        localStorage.removeItem("authToken");
+        window.location.href = "index.html";
+      };
+    }
+
+    async function loadMatches() {
+      try {
+        const response = await fetch("http://localhost:3000/profiles");
+        const allUsers = await response.json();
+
+        const matchesGrid = document.getElementById("matches-grid");
+        matchesGrid.innerHTML = "";
+
+        const matchedUsers = allUsers.filter(user =>
+          user.email !== currentUser.email &&
+          (user.role === currentUser.looking_for ||
+           user.looking_for === currentUser.role ||
+           user.looking_for === "any")
+        );
+
+        if (matchedUsers.length === 0) {
+          matchesGrid.innerHTML = "<p style='color: var(--gray-500);'>No matches found yet.</p>";
+          return;
+        }
+
+        matchedUsers.forEach(user => {
+          const matchInfo = getMatchType(currentUser, user);
+          const card = createMatchCard(user, matchInfo);
+          matchesGrid.appendChild(card);
+        });
+      } catch (error) {
+        console.error(error);
+        document.getElementById("matches-grid").innerHTML = "<p style='color: var(--gray-500);'>Cannot load matches</p>";
+      }
+    }
+
+    function getMatchType(current, other) {
+      if (current.role === other.role) {
+        return { type: "similar", label: "Similar Profile", color: "#f59e0b" };
+      } else {
+        return { type: "complementary", label: "Perfect Match", color: "#4f46e5" };
+      }
+    }
+
+    function createMatchCard(user, matchInfo) {
+      const card = document.createElement("div");
+      card.className = "match-card";
+
+      const idea = user.startupIdea ? `<p style="color:var(--gray-400);font-size:0.9rem;margin-bottom:12px;">💡 ${user.startupIdea}</p>` : "";
+
+      card.innerHTML = `
+        <h3>${user.name}</h3>
+        <p class="skills">Skills: ${user.skills.join(", ")}</p>
+        <p class="skills">Role: ${user.role}</p>
+        <p class="match-label" style="color: ${matchInfo.color}">${matchInfo.label}</p>
+        ${idea}
+        <p style="color: var(--gray-500); font-size: 0.85rem; margin-bottom: 8px;">📱 ${user.phone}</p>
+        <p style="color: var(--gray-500); font-size: 0.85rem; margin-bottom: 16px;">
+          🔗 <a href="${user.linkedin}" target="_blank" style="color: var(--primary);">LinkedIn</a>
+        </p>
+        <button class="btn primary" onclick="sendRequest('${user.email}', '${user.name}')">Send Request</button>
+      `;
+
+      return card;
+    }
+
+    async function sendRequest(targetEmail, targetName) {
+      const token = localStorage.getItem("authToken");
+      try {
+        const response = await fetch("http://localhost:3000/send-request", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": token || ""
+          },
+          body: JSON.stringify({
+            fromEmail: currentUser.email,
+            fromName: currentUser.name,
+            toEmail: targetEmail,
+            toName: targetName
+          })
+        });
+
+        const result = await response.json();
+        alert(result.message || "Request sent successfully!");
+      } catch (error) {
+        console.error(error);
+        alert("Cannot send request");
+      }
+    }
+
+    loadProfile();
+  </script>
+
+</body>
+</html>
